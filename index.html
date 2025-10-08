@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <title>Таблиця предметів</title>
+  <style>
+    /* === Основний стиль сторінки === */
+    body {
+      font-family: 'Poppins', Arial, sans-serif;
+      background: linear-gradient(135deg, #e8f5e9, #f2f2f2);
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding-top: 80px;
+      overflow-x: hidden;
+    }
+
+    /* === Верхня панель з кнопками === */
+    .top-bar {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: fixed;
+      top: 20px;
+      z-index: 1000;
+      animation: slideDown 1.2s ease;
+    }
+
+    @keyframes slideDown {
+      from {
+        transform: translateY(-50px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    /* === Кнопки === */
+    .link-button {
+      background: linear-gradient(135deg, #2ecc71, #27ae60);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+      transform: scale(1);
+    }
+
+    .link-button:hover {
+      transform: scale(1.08);
+      background: linear-gradient(135deg, #27ae60, #1e8449);
+      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
+    }
+
+    .link-button:active {
+      transform: scale(0.98);
+    }
+
+    /* === Контейнер таблиці === */
+    .table-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-grow: 1;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(40px);
+      animation: fadeInUp 1.5s ease forwards 0.5s;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(40px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* === Таблиця === */
+    table {
+      border-collapse: collapse;
+      width: 65%;
+      background: white;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+      border-radius: 12px;
+      overflow: hidden;
+      transform-origin: top;
+      animation: zoomIn 1s ease;
+    }
+
+    @keyframes zoomIn {
+      from {
+        transform: scale(0.95);
+        opacity: 0;
+      }
+      to {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    th, td {
+      padding: 14px 18px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+      transition: background 0.3s;
+    }
+
+    th {
+      background: linear-gradient(135deg, #2ecc71, #27ae60);
+      color: white;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    tr {
+      transition: all 0.3s ease;
+    }
+
+    tr:hover {
+      background: #eafaf1;
+      transform: scale(1.02);
+    }
+
+    /* === Ефект сяйва навколо таблиці === */
+    table:hover {
+      box-shadow: 0 0 25px rgba(46, 204, 113, 0.6);
+      transition: 0.6s;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">БЖД і санітарка</a>
+    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Технології</a>
+    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Біологія</a>
+    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Фізкультура</a>
+    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Хімія</a>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <tr>
+        <th>Предмет</th>
+        <th>Код</th>
+        <th>Пароль</th>
+      </tr>
+      <tr>
+        <td>БЖД і санітарка</td>
+        <td>ziqu7090</td>
+        <td>umrx4f</td>
+      </tr>
+      <tr>
+        <td>Технології</td>
+        <td>bcec1311</td>
+        <td>181-24-1</td>
+      </tr>
+      <tr>
+        <td>Біологія</td>
+        <td>hsth2367</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>Фізкультура</td>
+        <td>Fwzs9516</td>
+        <td>-</td>
+      </tr>
+      <tr>
+        <td>Хімія</td>
+        <td>bekn4470</td>
+        <td>-</td>
+      </tr>
+    </table>
+  </div>
+
+</body>
+</html>
