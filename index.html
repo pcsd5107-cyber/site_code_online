@@ -1,192 +1,1905 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="uk" data-theme="light">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Таблиця предметів</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600&family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Early theme initialization before first paint to prevent flash -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('subjects-theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+        }
+      } catch (e) {
+        // Fallback to default light theme if localStorage is unavailable
+      }
+    })();
+  </script>
+
   <style>
-    /* === Основний стиль сторінки === */
-    body {
-      font-family: 'Poppins', Arial, sans-serif;
-      background: linear-gradient(135deg, #e8f5e9, #f2f2f2);
-      color: #333;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
+    /* ==========================================================================
+       1. Design Tokens (4px Spacing Scale & Nested Radius System)
+       ========================================================================== */
+    :root {
+      --font-sans: 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --sp-4: 4px;
+      --sp-8: 8px;
+      --sp-12: 12px;
+      --sp-16: 16px;
+      --sp-24: 24px;
+      --sp-32: 32px;
+      --sp-48: 48px;
+
+      /* Nested border-radius: outer 16px - padding 8px = inner 8px */
+      --rad-4: 4px;
+      --rad-8: 8px;
+      --rad-12: 12px;
+      --rad-16: 16px;
+      --rad-full: 9999px;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-fast: 180ms;
+      --dur-base: 260ms;
+      --dur-theme: 450ms;
+    }
+
+    /* Light Theme (Flat Architectural Palette) */
+    [data-theme="light"] {
+      --bg-page: #F5F5F7;
+      --surface-card: #FFFFFF;
+      --surface-subtle: #F0F0F2;
+      --surface-elevated: #F0F0F2;
+      --surface-hover: #E6E6EA;
+      --surface-topbar: #FFFFFF;
+
+      --border-default: #E4E4E7;
+      --border-subtle: #EBEBEF;
+
+      --text-primary: #111113;
+      --text-secondary: #52525B;
+      --text-muted: #71717A;
+
+      --accent-fill: #0D8A63;
+      --accent-fill-hover: #0A7352;
+      --accent-on-fill: #FFFFFF;
+      --accent-text: #0D8A63;
+      --accent-subtle: rgba(13, 138, 99, 0.08);
+      --accent-border: rgba(13, 138, 99, 0.36);
+    }
+
+    /* Dark Theme (Strict Flat Architectural Palette) */
+    [data-theme="dark"] {
+      --bg-page: #000000;
+      --surface-card: #181818;
+      --surface-subtle: #1F1F1F;
+      --surface-elevated: #272727;
+      --surface-hover: #272727;
+      --surface-topbar: #181818;
+
+      --border-default: #313131;
+      --border-subtle: #242424;
+
+      --text-primary: #F5F5F5;
+      --text-secondary: #A3A3A3;
+      --text-muted: #737373;
+
+      --accent-fill: #0E9F6E;
+      --accent-fill-hover: #10B981;
+      --accent-on-fill: #FFFFFF;
+      --accent-text: #34D399;
+      --accent-subtle: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(52, 211, 153, 0.36);
+    }
+
+    /* ==========================================================================
+       2. View Transitions API (Cinematic Circular Theme Expansion)
+       ========================================================================== */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    ::view-transition-old(root) {
+      z-index: 1;
+    }
+
+    ::view-transition-new(root) {
+      z-index: 9999;
+    }
+
+    /* Smooth CSS fallback when View Transitions API is not used */
+    .theme-fallback-transition,
+    .theme-fallback-transition * {
+      transition: background-color var(--dur-theme) var(--ease),
+                  border-color var(--dur-theme) var(--ease),
+                  color var(--dur-theme) var(--ease) !important;
+    }
+
+    /* ==========================================================================
+       3. Reset & Base Typography
+       ========================================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
       margin: 0;
-      padding-top: 80px;
+      padding: 0;
+    }
+
+    html {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background-color: var(--bg-page);
+      min-height: 100vh;
       overflow-x: hidden;
     }
 
-    /* === Верхня панель з кнопками === */
-    .top-bar {
-      display: flex;
-      justify-content: center;
-      gap: 10px;
-      flex-wrap: wrap;
-      position: fixed;
-      top: 20px;
-      z-index: 1000;
-      animation: slideDown 1.2s ease;
+    button, input {
+      font-family: inherit;
+      color: inherit;
     }
 
-    @keyframes slideDown {
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent-fill);
+      outline-offset: 2px;
+    }
+
+    .font-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* ==========================================================================
+       4. Choreographed Startup Entrance Animations
+       ========================================================================== */
+    @keyframes enterTopBar {
       from {
-        transform: translateY(-50px);
         opacity: 0;
+        transform: translateY(-14px);
       }
       to {
-        transform: translateY(0);
         opacity: 1;
+        transform: translateY(0);
       }
     }
 
-    /* === Кнопки === */
-    .link-button {
-      background: linear-gradient(135deg, #2ecc71, #27ae60);
-      color: white;
+    @keyframes enterStudentCard {
+      from {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes enterTableCard {
+      from {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes enterRow {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes enterEmptyState {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ==========================================================================
+       5. Page Layout Shell
+       ========================================================================== */
+    .page-shell {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      padding: var(--sp-16) var(--sp-16) 96px;
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-16);
+    }
+
+    /* ==========================================================================
+       6. Floating Top Bar (Search + Theme Toggle)
+       ========================================================================== */
+    .top-bar {
+      position: sticky;
+      top: var(--sp-16);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      gap: var(--sp-8);
+      padding: var(--sp-8);
+      border-radius: var(--rad-16);
+      background-color: var(--surface-topbar);
+      border: 1px solid var(--border-default);
+      animation: enterTopBar 550ms var(--ease) 0ms both;
+    }
+
+    .search-box {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: var(--sp-12);
+      display: inline-flex;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 40px 0 38px;
+      border-radius: var(--rad-8);
+      border: 1px solid transparent;
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+      font-size: 14px;
+      font-weight: 400;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .search-input:hover {
+      background-color: var(--surface-hover);
+    }
+
+    .search-input:focus {
+      outline: none;
+      background-color: var(--surface-card);
+      border-color: var(--accent-border);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: var(--sp-4);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
       border: none;
-      padding: 12px 20px;
-      border-radius: 12px;
-      font-size: 16px;
+      border-radius: var(--rad-8);
+      background-color: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0;
+      transform: scale(0.8);
+      pointer-events: none;
+      transition: opacity var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease),
+                  background-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease);
+    }
+
+    .search-box.has-value .search-clear {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .search-clear:hover {
+      background-color: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .search-clear:active {
+      transform: scale(0.94);
+    }
+
+    /* Animated Theme Toggle Button */
+    .theme-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border-radius: var(--rad-8);
+      border: 1px solid var(--border-default);
+      background-color: var(--surface-elevated);
+      color: var(--text-secondary);
+      cursor: pointer;
+      overflow: hidden;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .theme-btn:hover {
+      background-color: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .theme-btn:active {
+      transform: scale(0.96);
+    }
+
+    .theme-icon {
+      position: absolute;
+      display: inline-flex;
+      transition: transform 400ms var(--ease),
+                  opacity 400ms var(--ease);
+    }
+
+    [data-theme="light"] .icon-sun {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    [data-theme="light"] .icon-moon {
+      opacity: 0;
+      transform: rotate(90deg) scale(0.55);
+    }
+
+    [data-theme="dark"] .icon-sun {
+      opacity: 0;
+      transform: rotate(-90deg) scale(0.55);
+    }
+
+    [data-theme="dark"] .icon-moon {
+      opacity: 1;
+      transform: rotate(0deg) scale(1);
+    }
+
+    /* ==========================================================================
+       7. Student Profile Header Card
+       ========================================================================== */
+    .student-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-16);
+      padding: var(--sp-16) var(--sp-24);
+      border-radius: var(--rad-16);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-default);
+      animation: enterStudentCard 600ms var(--ease) 80ms both;
+    }
+
+    .student-info {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--sp-8);
+      min-width: 0;
+    }
+
+    .student-name {
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .group-copy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-8);
+      height: 32px;
+      padding: 0 var(--sp-12);
+      border-radius: var(--rad-8);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+      font-size: 13px;
       font-weight: 500;
       cursor: pointer;
-      text-decoration: none;
-      transition: all 0.3s ease;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .group-copy-pill:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+    }
+
+    .group-copy-pill:active {
+      transform: scale(0.97);
+    }
+
+    .group-copy-pill.is-copied {
+      background-color: var(--accent-subtle);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .platform-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-8);
+      height: 36px;
+      padding: 0 var(--sp-12);
+      border-radius: var(--rad-8);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .platform-badge:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--accent-border);
+      color: var(--text-primary);
+    }
+
+    .platform-badge:active {
+      transform: scale(0.97);
+    }
+
+    .platform-badge svg {
+      transition: transform var(--dur-fast) var(--ease);
+    }
+
+    .platform-badge:hover svg {
+      transform: translate(2px, -2px);
+    }
+
+    .platform-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: var(--rad-full);
+      background-color: var(--accent-fill);
+    }
+
+    /* ==========================================================================
+       8. Subjects Table Card & Staggered Rows
+       ========================================================================== */
+    .table-card {
+      border-radius: var(--rad-16);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-default);
+      overflow: hidden;
+      animation: enterTableCard 650ms var(--ease) 150ms both;
+    }
+
+    .subjects-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .subjects-table thead th {
+      padding: var(--sp-12) var(--sp-16);
+      background-color: var(--surface-subtle);
+      border-bottom: 1px solid var(--border-default);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .subjects-table thead th:last-child {
+      text-align: right;
+    }
+
+    .subjects-table tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color var(--dur-fast) var(--ease);
+      animation: enterRow 520ms var(--ease) both;
+    }
+
+    .subjects-table tbody tr:nth-child(1) { animation-delay: 220ms; }
+    .subjects-table tbody tr:nth-child(2) { animation-delay: 275ms; }
+    .subjects-table tbody tr:nth-child(3) { animation-delay: 330ms; }
+    .subjects-table tbody tr:nth-child(4) { animation-delay: 385ms; }
+    .subjects-table tbody tr:nth-child(5) { animation-delay: 440ms; }
+
+    .subjects-table tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    .subjects-table tbody tr:hover {
+      background-color: var(--surface-subtle);
+    }
+
+    .subjects-table tbody tr.is-hidden {
+      display: none;
+    }
+
+    .subjects-table tbody td {
+      padding: var(--sp-12) var(--sp-16);
+      vertical-align: middle;
+    }
+
+    .subjects-table tbody td.col-action {
+      text-align: right;
+    }
+
+    /* Subject Cell */
+    .subject-cell {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-12);
+    }
+
+    .subject-tile {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0;
+      border-radius: var(--rad-8);
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--text-secondary);
+    }
+
+    .subject-name {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .mobile-field-label {
+      display: none;
+      font-size: 11px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: var(--sp-4);
+    }
+
+    /* Copyable Code & Password Pills with Animated Icon Swap */
+    .copy-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--sp-8);
+      min-height: 36px;
+      padding: 0 var(--sp-12);
+      border-radius: var(--rad-8);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .copy-pill:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--accent-border);
+    }
+
+    .copy-pill:active {
+      transform: scale(0.97);
+    }
+
+    .copy-pill.is-copied {
+      background-color: var(--accent-subtle);
+      border-color: var(--accent-border);
+      color: var(--accent-text);
+    }
+
+    .pill-icon-stack {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+
+    .pill-icon-copy,
+    .pill-icon-check {
+      position: absolute;
+      display: inline-flex;
+      transition: opacity var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease);
+    }
+
+    .pill-icon-copy {
+      color: var(--text-muted);
+      opacity: 1;
       transform: scale(1);
     }
 
-    .link-button:hover {
-      transform: scale(1.08);
-      background: linear-gradient(135deg, #27ae60, #1e8449);
-      box-shadow: 0 6px 15px rgba(0, 0, 0, 0.3);
-    }
-
-    .link-button:active {
-      transform: scale(0.98);
-    }
-
-    /* === Контейнер таблиці === */
-    .table-container {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      flex-grow: 1;
-      width: 100%;
+    .pill-icon-check {
+      color: var(--accent-text);
       opacity: 0;
-      transform: translateY(40px);
-      animation: fadeInUp 1.5s ease forwards 0.5s;
+      transform: scale(0.5);
     }
 
-    @keyframes fadeInUp {
-      from {
-        opacity: 0;
-        transform: translateY(40px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
+    .copy-pill:hover .pill-icon-copy,
+    .group-copy-pill:hover .pill-icon-copy {
+      color: var(--text-primary);
     }
 
-    /* === Таблиця === */
-    table {
-      border-collapse: collapse;
-      width: 65%;
-      background: white;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-      border-radius: 12px;
-      overflow: hidden;
-      transform-origin: top;
-      animation: zoomIn 1s ease;
+    .is-copied .pill-icon-copy {
+      opacity: 0;
+      transform: scale(0.5);
     }
 
-    @keyframes zoomIn {
-      from {
-        transform: scale(0.95);
-        opacity: 0;
-      }
-      to {
-        transform: scale(1);
-        opacity: 1;
-      }
+    .is-copied .pill-icon-check {
+      opacity: 1;
+      transform: scale(1);
     }
 
-    th, td {
-      padding: 14px 18px;
+    .empty-dash {
+      color: var(--text-muted);
+      font-size: 14px;
+      user-select: none;
+    }
+
+    /* Action Button ("Код і вхід") */
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-8);
+      height: 36px;
+      padding: 0 var(--sp-12);
+      border-radius: var(--rad-8);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .action-btn svg {
+      transition: transform var(--dur-fast) var(--ease);
+    }
+
+    .action-btn:hover {
+      background-color: var(--accent-fill);
+      border-color: var(--accent-fill);
+      color: var(--accent-on-fill);
+    }
+
+    .action-btn:hover svg {
+      transform: translate(2px, -2px);
+    }
+
+    .action-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Empty Search State */
+    .empty-state {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
       text-align: center;
-      border-bottom: 1px solid #ddd;
-      transition: background 0.3s;
+      padding: var(--sp-32) var(--sp-16);
+      gap: var(--sp-8);
     }
 
-    th {
-      background: linear-gradient(135deg, #2ecc71, #27ae60);
-      color: white;
-      text-transform: uppercase;
-      letter-spacing: 1px;
+    .empty-state.is-visible {
+      display: flex;
+      animation: enterEmptyState 320ms var(--ease) both;
     }
 
-    tr {
-      transition: all 0.3s ease;
+    .empty-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: var(--rad-12);
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--text-muted);
+      margin-bottom: var(--sp-4);
     }
 
-    tr:hover {
-      background: #eafaf1;
-      transform: scale(1.02);
+    .empty-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
     }
 
-    /* === Ефект сяйва навколо таблиці === */
-    table:hover {
-      box-shadow: 0 0 25px rgba(46, 204, 113, 0.6);
-      transition: 0.6s;
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: var(--sp-8);
+    }
+
+    .reset-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      padding: 0 var(--sp-16);
+      border-radius: var(--rad-8);
+      background-color: var(--surface-elevated);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease),
+                  border-color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .reset-btn:hover {
+      background-color: var(--surface-hover);
+      border-color: var(--accent-border);
+    }
+
+    .reset-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       9. Smart Toast & Persistent Password Copy Bar
+       ========================================================================== */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: var(--sp-24);
+      transform: translateX(-50%) translateY(16px) scale(0.97);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      max-width: calc(100vw - 32px);
+      padding: var(--sp-12) var(--sp-16);
+      border-radius: var(--rad-16);
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      transition: opacity var(--dur-base) var(--ease),
+                  transform var(--dur-base) var(--ease);
+    }
+
+    .toast.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0) scale(1);
+    }
+
+    .toast-simple {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-8);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .toast-check {
+      display: inline-flex;
+      color: var(--accent-text);
+      flex-shrink: 0;
+    }
+
+    .toast-password-bar {
+      display: none;
+      align-items: center;
+      gap: var(--sp-16);
+      flex-wrap: wrap;
+    }
+
+    .toast.is-password-mode .toast-simple {
+      display: none;
+    }
+
+    .toast.is-password-mode .toast-password-bar {
+      display: flex;
+    }
+
+    .toast-meta {
+      display: flex;
+      flex-direction: column;
+      gap: var(--sp-4);
+    }
+
+    .toast-subject-row {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-8);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .toast-status-note {
+      font-size: 12px;
+      font-weight: 400;
+      color: var(--text-secondary);
+    }
+
+    .toast-pass-row {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-8);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toast-pass-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px var(--sp-8);
+      border-radius: var(--rad-4);
+      background-color: var(--surface-subtle);
+      border: 1px solid var(--border-default);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .toast-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--sp-8);
+      margin-left: auto;
+    }
+
+    .toast-copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--sp-8);
+      height: 36px;
+      padding: 0 var(--sp-12);
+      border-radius: var(--rad-8);
+      background-color: var(--accent-fill);
+      border: 1px solid var(--accent-fill);
+      color: var(--accent-on-fill);
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .toast-copy-btn:hover {
+      background-color: var(--accent-fill-hover);
+    }
+
+    .toast-copy-btn:active {
+      transform: scale(0.97);
+    }
+
+    .toast-copy-btn .pill-icon-copy,
+    .toast-copy-btn .pill-icon-check {
+      color: var(--accent-on-fill);
+    }
+
+    .toast-close-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      border-radius: var(--rad-8);
+      background-color: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease),
+                  color var(--dur-fast) var(--ease),
+                  transform var(--dur-fast) var(--ease);
+    }
+
+    .toast-close-btn:hover {
+      background-color: var(--surface-subtle);
+      color: var(--text-primary);
+    }
+
+    .toast-close-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* ==========================================================================
+       10. Mobile Responsiveness (<= 640px)
+       ========================================================================== */
+    @media (max-width: 640px) {
+      .page-shell {
+        padding: var(--sp-12) var(--sp-12) 112px;
+        gap: var(--sp-12);
+      }
+
+      .top-bar {
+        top: var(--sp-12);
+      }
+
+      .search-input {
+        height: 44px;
+      }
+
+      .theme-btn {
+        width: 44px;
+        height: 44px;
+      }
+
+      .student-card {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: var(--sp-16);
+        gap: var(--sp-12);
+      }
+
+      .student-name {
+        font-size: 16px;
+      }
+
+      .group-copy-pill {
+        min-height: 44px;
+      }
+
+      .platform-badge {
+        width: 100%;
+        justify-content: center;
+        height: 44px;
+      }
+
+      /* Stacked card layout on mobile */
+      .table-card {
+        background-color: transparent;
+        border: none;
+        overflow: visible;
+      }
+
+      .subjects-table,
+      .subjects-table tbody {
+        display: block;
+        width: 100%;
+      }
+
+      .subjects-table thead {
+        display: none;
+      }
+
+      .subjects-table tbody {
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-12);
+      }
+
+      .subjects-table tbody tr {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-template-areas:
+          "subject subject"
+          "code password"
+          "action action";
+        gap: var(--sp-12);
+        padding: var(--sp-16);
+        border-radius: var(--rad-16);
+        background-color: var(--surface-card);
+        border: 1px solid var(--border-default);
+      }
+
+      .subjects-table tbody tr:last-child {
+        border-bottom: 1px solid var(--border-default);
+      }
+
+      .subjects-table tbody tr:hover {
+        background-color: var(--surface-card);
+      }
+
+      .subjects-table tbody td {
+        padding: 0;
+        display: block;
+      }
+
+      .subjects-table tbody td.col-subject {
+        grid-area: subject;
+      }
+
+      .subjects-table tbody td.col-code {
+        grid-area: code;
+      }
+
+      .subjects-table tbody td.col-password {
+        grid-area: password;
+      }
+
+      .subjects-table tbody td.col-action {
+        grid-area: action;
+        text-align: left;
+      }
+
+      .mobile-field-label {
+        display: block;
+      }
+
+      .copy-pill {
+        width: 100%;
+        min-height: 44px;
+        padding: var(--sp-8) var(--sp-12);
+      }
+
+      .empty-dash {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding-left: var(--sp-4);
+      }
+
+      .action-btn {
+        width: 100%;
+        height: 44px;
+      }
+
+      .empty-state {
+        border-radius: var(--rad-16);
+        background-color: var(--surface-card);
+        border: 1px solid var(--border-default);
+      }
+
+      .toast {
+        bottom: var(--sp-16);
+        width: calc(100vw - 24px);
+        max-width: none;
+        padding: var(--sp-12);
+      }
+
+      .toast-password-bar {
+        width: 100%;
+        gap: var(--sp-12);
+      }
+
+      .toast-actions {
+        width: 100%;
+        margin-left: 0;
+      }
+
+      .toast-copy-btn {
+        flex: 1;
+        height: 44px;
+      }
+
+      .toast-close-btn {
+        width: 44px;
+        height: 44px;
+      }
+    }
+
+    /* ==========================================================================
+       11. Reduced Motion Support
+       ========================================================================== */
+    @media (prefers-reduced-motion: reduce) {
+      .top-bar,
+      .student-card,
+      .table-card,
+      .subjects-table tbody tr,
+      .empty-state.is-visible {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      .theme-icon,
+      .toast,
+      .search-clear,
+      .action-btn svg,
+      .platform-badge svg,
+      .pill-icon-copy,
+      .pill-icon-check {
+        transition-duration: 120ms !important;
+      }
     }
   </style>
 </head>
 <body>
+  <div class="page-shell">
+    <!-- Floating Top Bar -->
+    <nav class="top-bar" aria-label="Пошук та перемикач теми">
+      <div class="search-box" id="searchBox">
+        <span class="search-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </span>
+        <input
+          type="text"
+          id="searchInput"
+          class="search-input"
+          placeholder="Пошук предмета або коду"
+          autocomplete="off"
+          aria-label="Пошук предмета або коду"
+        >
+        <button
+          type="button"
+          id="searchClear"
+          class="search-clear"
+          aria-label="Очистити пошук"
+          title="Очистити"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
 
-  <div class="top-bar">
-    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">БЖД і санітарка</a>
-    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Технології</a>
-    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Біологія</a>
-    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Фізкультура</a>
-    <a href="https://vseosvita.ua/go/olp" class="link-button" target="_blank">Хімія</a>
+      <button
+        type="button"
+        id="themeToggle"
+        class="theme-btn"
+        aria-label="Перемкнути тему"
+        title="Перемкнути тему"
+      >
+        <span class="theme-icon icon-sun" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+        </span>
+        <span class="theme-icon icon-moon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </span>
+      </button>
+    </nav>
+
+    <!-- Student Profile Header Card -->
+    <header class="student-card">
+      <div class="student-info">
+        <h1 class="student-name">Васющенко Крістіна Олександрівна</h1>
+        <button
+          type="button"
+          class="group-copy-pill font-mono"
+          data-copy="181-24-1"
+          data-copy-label="Номер групи"
+          aria-label="Скопіювати групу 181-24-1"
+        >
+          <span>Група 181-24-1</span>
+          <span class="pill-icon-stack" aria-hidden="true">
+            <span class="pill-icon-copy">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+            </span>
+            <span class="pill-icon-check">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+          </span>
+        </button>
+      </div>
+
+      <a
+        href="https://vseosvita.ua/go"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="platform-badge"
+      >
+        <span class="platform-dot" aria-hidden="true"></span>
+        <span>Всеосвіта</span>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 17 17 7"></path>
+          <path d="M7 7h10v10"></path>
+        </svg>
+      </a>
+    </header>
+
+    <!-- Main Subjects Table Card -->
+    <main class="table-card">
+      <table class="subjects-table" aria-label="Таблиця предметів та кодів доступу">
+        <thead>
+          <tr>
+            <th>Предмет</th>
+            <th>Код доступу</th>
+            <th>Пароль</th>
+            <th>Дія</th>
+          </tr>
+        </thead>
+        <tbody id="subjectsBody">
+          <!-- 1. Фізкультура -->
+          <tr data-name="фізкультура" data-code="fwzs9516">
+            <td class="col-subject">
+              <div class="subject-cell">
+                <span class="subject-tile" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                  </svg>
+                </span>
+                <span class="subject-name">Фізкультура</span>
+              </div>
+            </td>
+            <td class="col-code">
+              <span class="mobile-field-label">Код доступу</span>
+              <button type="button" class="copy-pill font-mono" data-copy="fwzs9516" data-copy-label="Код доступу" aria-label="Скопіювати код fwzs9516">
+                <span>fwzs9516</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-password">
+              <span class="mobile-field-label">Пароль</span>
+              <span class="empty-dash">—</span>
+            </td>
+            <td class="col-action">
+              <button
+                type="button"
+                class="action-btn"
+                data-action-subject="Фізкультура"
+                data-action-code="fwzs9516"
+                data-action-password=""
+              >
+                <span>Код і вхід</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+
+          <!-- 2. Трудове право -->
+          <tr data-name="трудове право" data-code="rquw5822">
+            <td class="col-subject">
+              <div class="subject-cell">
+                <span class="subject-tile" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path>
+                    <path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"></path>
+                    <path d="M7 21h10"></path>
+                    <path d="M12 3v18"></path>
+                    <path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"></path>
+                  </svg>
+                </span>
+                <span class="subject-name">Трудове право</span>
+              </div>
+            </td>
+            <td class="col-code">
+              <span class="mobile-field-label">Код доступу</span>
+              <button type="button" class="copy-pill font-mono" data-copy="rquw5822" data-copy-label="Код доступу" aria-label="Скопіювати код rquw5822">
+                <span>rquw5822</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-password">
+              <span class="mobile-field-label">Пароль</span>
+              <button type="button" class="copy-pill font-mono" data-copy="181-24-1" data-copy-label="Пароль" aria-label="Скопіювати пароль 181-24-1">
+                <span>181-24-1</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-action">
+              <button
+                type="button"
+                class="action-btn"
+                data-action-subject="Трудове право"
+                data-action-code="rquw5822"
+                data-action-password="181-24-1"
+              >
+                <span>Код і вхід</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+
+          <!-- 3. Технічне креслення -->
+          <tr data-name="технічне креслення" data-code="nabz4977">
+            <td class="col-subject">
+              <div class="subject-cell">
+                <span class="subject-tile" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"></path>
+                    <path d="m14.5 12.5 2-2"></path>
+                    <path d="m11.5 9.5 2-2"></path>
+                    <path d="m8.5 6.5 2-2"></path>
+                    <path d="m17.5 15.5 2-2"></path>
+                  </svg>
+                </span>
+                <span class="subject-name">Технічне креслення</span>
+              </div>
+            </td>
+            <td class="col-code">
+              <span class="mobile-field-label">Код доступу</span>
+              <button type="button" class="copy-pill font-mono" data-copy="nabz4977" data-copy-label="Код доступу" aria-label="Скопіювати код nabz4977">
+                <span>nabz4977</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-password">
+              <span class="mobile-field-label">Пароль</span>
+              <span class="empty-dash">—</span>
+            </td>
+            <td class="col-action">
+              <button
+                type="button"
+                class="action-btn"
+                data-action-subject="Технічне креслення"
+                data-action-code="nabz4977"
+                data-action-password=""
+              >
+                <span>Код і вхід</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+
+          <!-- 4. Англійська мова -->
+          <tr data-name="англійська мова" data-code="bbrk6036">
+            <td class="col-subject">
+              <div class="subject-cell">
+                <span class="subject-tile" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+                    <path d="M2 12h20"></path>
+                  </svg>
+                </span>
+                <span class="subject-name">Англійська мова</span>
+              </div>
+            </td>
+            <td class="col-code">
+              <span class="mobile-field-label">Код доступу</span>
+              <button type="button" class="copy-pill font-mono" data-copy="bbrk6036" data-copy-label="Код доступу" aria-label="Скопіювати код bbrk6036">
+                <span>bbrk6036</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-password">
+              <span class="mobile-field-label">Пароль</span>
+              <span class="empty-dash">—</span>
+            </td>
+            <td class="col-action">
+              <button
+                type="button"
+                class="action-btn"
+                data-action-subject="Англійська мова"
+                data-action-code="bbrk6036"
+                data-action-password=""
+              >
+                <span>Код і вхід</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+
+          <!-- 5. Біохімія -->
+          <tr data-name="біохімія" data-code="ziqu7090">
+            <td class="col-subject">
+              <div class="subject-cell">
+                <span class="subject-tile" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"></path>
+                    <path d="M8.5 2h7"></path>
+                    <path d="M7 16h10"></path>
+                  </svg>
+                </span>
+                <span class="subject-name">Біохімія</span>
+              </div>
+            </td>
+            <td class="col-code">
+              <span class="mobile-field-label">Код доступу</span>
+              <button type="button" class="copy-pill font-mono" data-copy="ziqu7090" data-copy-label="Код доступу" aria-label="Скопіювати код ziqu7090">
+                <span>ziqu7090</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-password">
+              <span class="mobile-field-label">Пароль</span>
+              <button type="button" class="copy-pill font-mono" data-copy="umrx4f" data-copy-label="Пароль" aria-label="Скопіювати пароль umrx4f">
+                <span>umrx4f</span>
+                <span class="pill-icon-stack" aria-hidden="true">
+                  <span class="pill-icon-copy">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+                    </svg>
+                  </span>
+                  <span class="pill-icon-check">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M20 6 9 17l-5-5"></path>
+                    </svg>
+                  </span>
+                </span>
+              </button>
+            </td>
+            <td class="col-action">
+              <button
+                type="button"
+                class="action-btn"
+                data-action-subject="Біохімія"
+                data-action-code="ziqu7090"
+                data-action-password="umrx4f"
+              >
+                <span>Код і вхід</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17 17 7"></path>
+                  <path d="M7 7h10v10"></path>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- Empty Search State -->
+      <div class="empty-state" id="emptyState" role="status" aria-live="polite">
+        <span class="empty-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+        </span>
+        <p class="empty-title">Предметів не знайдено</p>
+        <p class="empty-desc">Спробуйте іншу назву або код</p>
+        <button type="button" class="reset-btn" id="resetSearchBtn">Скинути пошук</button>
+      </div>
+    </main>
   </div>
 
-  <div class="table-container">
-    <table>
-      <tr>
-        <th>Предмет</th>
-        <th>Код</th>
-        <th>Пароль</th>
-      </tr>
-      <tr>
-        <td>БЖД і санітарка</td>
-        <td>ziqu7090</td>
-        <td>umrx4f</td>
-      </tr>
-      <tr>
-        <td>Технології</td>
-        <td>bcec1311</td>
-        <td>181-24-1</td>
-      </tr>
-      <tr>
-        <td>Біологія</td>
-        <td>hsth2367</td>
-        <td>-</td>
-      </tr>
-      <tr>
-        <td>Фізкультура</td>
-        <td>Fwzs9516</td>
-        <td>-</td>
-      </tr>
-      <tr>
-        <td>Хімія</td>
-        <td>bekn4470</td>
-        <td>-</td>
-      </tr>
-    </table>
+  <!-- Smart Toast & Persistent Password Copy Bar -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <div class="toast-simple">
+      <span class="toast-check" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 6 9 17l-5-5"></path>
+        </svg>
+      </span>
+      <span id="toastMessage">Скопійовано</span>
+    </div>
+
+    <div class="toast-password-bar">
+      <div class="toast-meta">
+        <div class="toast-subject-row">
+          <span id="toastSubjectName"></span>
+          <span class="toast-status-note">· Код скопійовано</span>
+        </div>
+        <div class="toast-pass-row">
+          <span>Пароль:</span>
+          <span class="toast-pass-badge font-mono" id="toastPasswordValue"></span>
+        </div>
+      </div>
+
+      <div class="toast-actions">
+        <button type="button" class="toast-copy-btn" id="toastCopyPasswordBtn">
+          <span class="pill-icon-stack" aria-hidden="true">
+            <span class="pill-icon-copy">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+              </svg>
+            </span>
+            <span class="pill-icon-check">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 6 9 17l-5-5"></path>
+              </svg>
+            </span>
+          </span>
+          <span id="toastCopyBtnText">Скопіювати пароль</span>
+        </button>
+        <button type="button" class="toast-close-btn" id="toastCloseBtn" aria-label="Закрити" title="Закрити">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
   </div>
 
+  <script>
+    (function () {
+      'use strict';
+
+      var VSEOSVITA_URL = 'https://vseosvita.ua/go';
+
+      /* ------------------------------------------------------------------------
+         1. Cinematic Circular Theme Transition (View Transitions API + Fallback)
+         ------------------------------------------------------------------------ */
+      var themeToggle = document.getElementById('themeToggle');
+      var fallbackTransitionTimer = null;
+
+      function setThemeState(nextTheme) {
+        document.documentElement.setAttribute('data-theme', nextTheme);
+        try {
+          localStorage.setItem('subjects-theme', nextTheme);
+        } catch (e) {
+          // Ignore storage restrictions
+        }
+      }
+
+      function toggleTheme(event) {
+        var current = document.documentElement.getAttribute('data-theme') || 'light';
+        var nextTheme = current === 'dark' ? 'light' : 'dark';
+        var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        // Use View Transitions API for radial reveal when supported and motion is allowed
+        if (typeof document.startViewTransition === 'function' && !prefersReducedMotion) {
+          var rect = themeToggle.getBoundingClientRect();
+          var x = rect.left + rect.width / 2;
+          var y = rect.top + rect.height / 2;
+          var maxRadius = Math.hypot(
+            Math.max(x, window.innerWidth - x),
+            Math.max(y, window.innerHeight - y)
+          );
+
+          var transition = document.startViewTransition(function () {
+            setThemeState(nextTheme);
+          });
+
+          transition.ready.then(function () {
+            document.documentElement.animate(
+              {
+                clipPath: [
+                  'circle(0px at ' + x + 'px ' + y + 'px)',
+                  'circle(' + maxRadius + 'px at ' + x + 'px ' + y + 'px)'
+                ]
+              },
+              {
+                duration: 650,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                pseudoElement: '::view-transition-new(root)'
+              }
+            );
+          }).catch(function () {
+            // Gracefully ignore if transition is interrupted
+          });
+          return;
+        }
+
+        // Smooth CSS color/background/border fallback
+        clearTimeout(fallbackTransitionTimer);
+        document.documentElement.classList.add('theme-fallback-transition');
+        setThemeState(nextTheme);
+        fallbackTransitionTimer = setTimeout(function () {
+          document.documentElement.classList.remove('theme-fallback-transition');
+        }, 480);
+      }
+
+      if (themeToggle) {
+        themeToggle.addEventListener('click', toggleTheme);
+      }
+
+      /* ------------------------------------------------------------------------
+         2. Clipboard Utility with Reliable execCommand Fallback
+         ------------------------------------------------------------------------ */
+      function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            return fallbackCopy(text);
+          });
+        }
+        return fallbackCopy(text);
+      }
+
+      function fallbackCopy(text) {
+        return new Promise(function (resolve) {
+          var textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          try {
+            document.execCommand('copy');
+          } catch (e) {
+            // Ignore copy errors
+          }
+          document.body.removeChild(textarea);
+          resolve();
+        });
+      }
+
+      /* ------------------------------------------------------------------------
+         3. Smart Toast & Persistent Password Copy Bar
+         ------------------------------------------------------------------------ */
+      var toastEl = document.getElementById('toast');
+      var toastMessageEl = document.getElementById('toastMessage');
+      var toastSubjectNameEl = document.getElementById('toastSubjectName');
+      var toastPasswordValueEl = document.getElementById('toastPasswordValue');
+      var toastCopyPasswordBtn = document.getElementById('toastCopyPasswordBtn');
+      var toastCopyBtnText = document.getElementById('toastCopyBtnText');
+      var toastCloseBtn = document.getElementById('toastCloseBtn');
+
+      var toastTimer = null;
+      var activeToastPassword = '';
+
+      function hideToast() {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('is-visible');
+      }
+
+      function showSimpleToast(message, duration) {
+        clearTimeout(toastTimer);
+        toastEl.classList.remove('is-password-mode');
+        toastMessageEl.textContent = message;
+        toastEl.classList.add('is-visible');
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-visible');
+        }, duration || 2200);
+      }
+
+      function showPasswordBar(subjectName, password) {
+        clearTimeout(toastTimer);
+        activeToastPassword = password;
+        toastSubjectNameEl.textContent = subjectName;
+        toastPasswordValueEl.textContent = password;
+        toastCopyPasswordBtn.classList.remove('is-copied');
+        toastCopyBtnText.textContent = 'Скопіювати пароль';
+        toastEl.classList.add('is-password-mode', 'is-visible');
+      }
+
+      if (toastCopyPasswordBtn) {
+        toastCopyPasswordBtn.addEventListener('click', function () {
+          if (!activeToastPassword) return;
+          copyText(activeToastPassword).then(function () {
+            toastCopyPasswordBtn.classList.add('is-copied');
+            toastCopyBtnText.textContent = 'Пароль скопійовано';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+              toastEl.classList.remove('is-visible');
+            }, 1800);
+          });
+        });
+      }
+
+      if (toastCloseBtn) {
+        toastCloseBtn.addEventListener('click', hideToast);
+      }
+
+      /* ------------------------------------------------------------------------
+         4. Copyable Pills (Group, Access Codes, Passwords)
+         ------------------------------------------------------------------------ */
+      var pillTimers = new WeakMap();
+
+      document.querySelectorAll('[data-copy]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var value = btn.getAttribute('data-copy');
+          var label = btn.getAttribute('data-copy-label') || 'Значення';
+          if (!value) return;
+
+          copyText(value).then(function () {
+            btn.classList.add('is-copied');
+
+            clearTimeout(pillTimers.get(btn));
+            var timer = setTimeout(function () {
+              btn.classList.remove('is-copied');
+            }, 1400);
+            pillTimers.set(btn, timer);
+
+            showSimpleToast(label + ' ' + value + ' скопійовано');
+          });
+        });
+      });
+
+      /* ------------------------------------------------------------------------
+         5. Action Buttons ("Код і вхід")
+         ------------------------------------------------------------------------ */
+      document.querySelectorAll('.action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var subject = btn.getAttribute('data-action-subject') || '';
+          var code = btn.getAttribute('data-action-code');
+          var password = btn.getAttribute('data-action-password');
+          if (!code) return;
+
+          copyText(code).then(function () {
+            if (password) {
+              showPasswordBar(subject, password);
+            } else {
+              showSimpleToast('Код скопійовано · ' + subject, 2200);
+            }
+          });
+
+          window.open(VSEOSVITA_URL, '_blank', 'noopener,noreferrer');
+        });
+      });
+
+      /* ------------------------------------------------------------------------
+         6. Live Search & Empty State
+         ------------------------------------------------------------------------ */
+      var searchBox = document.getElementById('searchBox');
+      var searchInput = document.getElementById('searchInput');
+      var searchClear = document.getElementById('searchClear');
+      var resetSearchBtn = document.getElementById('resetSearchBtn');
+      var emptyState = document.getElementById('emptyState');
+      var tableHead = document.querySelector('.subjects-table thead');
+      var rows = Array.prototype.slice.call(document.querySelectorAll('#subjectsBody tr'));
+
+      function filterSubjects(query) {
+        var q = query.trim().toLowerCase();
+        var visibleCount = 0;
+
+        searchBox.classList.toggle('has-value', q.length > 0);
+
+        rows.forEach(function (row) {
+          var name = row.getAttribute('data-name') || '';
+          var code = row.getAttribute('data-code') || '';
+          var match = !q || name.indexOf(q) !== -1 || code.indexOf(q) !== -1;
+          row.classList.toggle('is-hidden', !match);
+          if (match) visibleCount++;
+        });
+
+        var isEmpty = visibleCount === 0;
+        emptyState.classList.toggle('is-visible', isEmpty);
+        if (tableHead) {
+          tableHead.style.display = isEmpty ? 'none' : '';
+        }
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', function (e) {
+          filterSubjects(e.target.value);
+        });
+      }
+
+      function clearSearch() {
+        searchInput.value = '';
+        filterSubjects('');
+        searchInput.focus();
+      }
+
+      if (searchClear) searchClear.addEventListener('click', clearSearch);
+      if (resetSearchBtn) resetSearchBtn.addEventListener('click', clearSearch);
+    })();
+  </script>
 </body>
 </html>
